@@ -1,0 +1,15 @@
+# Generated build files
+build/
+obj_dir/
+
+# Simulation waveforms
+*.vcd
+*.fst
+*.vvp
+
+# macOS system files
+.DS_Store
+
+# Compiled files
+*.o
+*.out
