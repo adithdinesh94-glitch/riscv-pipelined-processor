@@ -22,6 +22,7 @@ module tb_instruction_memory;
     pc fetch_pc (
         .clk(clk),
         .reset(reset),
+        .next_pc(32'b0),
         .pc_out(pc_out)
     );
 

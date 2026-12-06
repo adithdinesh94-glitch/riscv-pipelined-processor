@@ -12,6 +12,7 @@ module tb_pc;
     pc dut (
         .clk(clk),
         .reset(reset),
+        .next_pc(32'b0),
         .pc_out(pc_out)
     );
 

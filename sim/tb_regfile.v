@@ -16,6 +16,9 @@ module tb_regfile;
     // Module instantiation
     regfile dut (
         .clk(clk),
+        .reset(1'b0),
+        .debug_address(5'b0),
+        .debug_data(),
         .write_enable(write_enable),
         .rs1(rs1),
         .rs2(rs2),

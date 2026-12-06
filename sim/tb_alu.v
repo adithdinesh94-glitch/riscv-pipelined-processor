@@ -31,10 +31,10 @@ module tb_alu;
 
         #10;
 
-        if (result == 32'd15 && zero == 1'b0)
+        if (result === 32'd15 && zero === 1'b0)
             $display("Addition test PASSED");
         else
-            $display("Addition test FAILED");
+            $fatal(1, "Addition test FAILED");
 
         // Test 2: Subtraction
         A = 32'd15;
@@ -43,10 +43,10 @@ module tb_alu;
 
         #10;
 
-        if (result == 32'd5 && zero == 1'b0)
+        if (result === 32'd5 && zero === 1'b0)
             $display("Subtraction test PASSED");
         else
-            $display("Subtraction test FAILED");
+            $fatal(1, "Subtraction test FAILED");
 
         // Test 3: Zero flag
         A = 32'd20;
@@ -55,10 +55,10 @@ module tb_alu;
 
         #10;
 
-        if (result == 32'd0 && zero == 1'b1)
+        if (result === 32'd0 && zero === 1'b1)
             $display("Zero flag test PASSED");
         else
-            $display("Zero flag test FAILED");
+            $fatal(1, "Zero flag test FAILED");
 
         $finish;
 

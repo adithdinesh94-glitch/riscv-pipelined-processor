@@ -1,0 +1,11 @@
+00000093 // 00  addi x1,x0,0       (array pointer)
+00300113 // 04  addi x2,x0,3       (elements remaining)
+00000193 // 08  addi x3,x0,0       (sum)
+0000a203 // 0c  lw   x4,0(x1)      (loop)
+004181b3 // 10  add  x3,x3,x4
+00408093 // 14  addi x1,x1,4
+fff10113 // 18  addi x2,x2,-1
+00010463 // 1c  beq  x2,x0,+8      (done if count is zero)
+fe0006e3 // 20  beq  x0,x0,-20     (back to loop)
+0030a023 // 24  sw   x3,0(x1)      (result at byte address 0x0c)
+00000063 // 28  beq  x0,x0,0       (park)
