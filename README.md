@@ -5,6 +5,19 @@ A 32-bit single-cycle core and a single-issue, in-order, five-stage core for
 ALU, register file, and memory blocks. An independent C++ interpreter checks
 the pipeline one retirement at a time.
 
+## Verification at a glance
+
+**1,801 instruction retirements matched across 11 programs** in Verilator
+lockstep with the independent C++ reference. The count runs through image exit
+or the sample result store. Four additional park-loop retirements also matched.
+
+| Check | Result |
+| --- | --- |
+| Verilator lockstep | 3 fixed programs and 8 deterministic random programs. Compared PC, next PC, instruction, writes, all 32 registers, and all 256 data words. |
+| Icarus array sum | Both cores store `15` at `0x0c` at retirement 21. The pipeline takes 34 cycles. |
+| Icarus directed hazards | 44 retirements, 5 load-use stalls, and 2 taken-branch flushes. |
+| Negative checks | Icarus rejects a wrong result signature and Verilator rejects a corrupted retirement. Each exits with status 1. |
+
 ## Run the project
 
 From the repository root, including in the VS Code terminal, use GNU Make,
@@ -45,12 +58,28 @@ ordering, wrong-path writes, and valid and invalid addresses. It retires 44
 instructions, with five load-use stalls and two taken-branch flushes. Icarus
 checks the physical pipeline RAM write at each edge against the retirement
 trace. Verilator also resets the pipeline with a store waiting to commit and
-checks that reset cancels it and restarts execution. With Icarus 13.0 and
-Verilator 5.054, all tests passed. Lockstep matched 1,801 retirements across 11
-programs through image exit or the sample result store, plus four park
-retirements.
+checks that reset cancels it and restarts execution. All tests passed with
+Icarus 13.0 and Verilator 5.054.
 
-## Architecture and review walkthrough
+## Five-stage processor architecture
+
+```mermaid
+flowchart LR
+    IF["IF<br/>PC and instruction ROM"] -->|IF/ID| ID["ID<br/>Decode and register reads"]
+    ID -->|ID/EX| EX["EX<br/>Operand muxes, ALU, branch compare"]
+    EX -->|EX/MEM| MEM["MEM<br/>Data RAM read and store preparation"]
+    MEM -->|MEM/WB| WB["WB<br/>Register/store commit and retirement"]
+    MEM -. ALU result forwarding .-> EX
+    WB -. Result forwarding .-> EX
+    WB -. Register bypass .-> ID
+    WB -. Store-to-load bypass .-> MEM
+    EX -. Load destination and branch result .-> CTRL["Hazard and branch control"]
+    ID -. Source dependencies .-> CTRL
+    CTRL -. Hold or redirect fetch .-> IF
+    CTRL -. Hold IF/ID or flush younger stages .-> ID
+```
+
+### Code walkthrough
 
 1. **Decode and single-cycle execution.** Start at
    [`single_cycle_cpu.v`](rtl/single_cycle_cpu.v). `instruction_fields.v` extracts
@@ -82,7 +111,21 @@ retirements.
    both write events. It reads all 32 registers and all 256 RAM words at every
    retirement and also checks that state holds on cycles without retirement.
 
-### First load-use hazard in the waveform
+### Simulation waveforms
+
+![Verilator waveform showing the load-use stall and forwarding of value 3 into the dependent add](docs/images/load-use-forwarding.png)
+
+The load raises `stall` at 60 ns. The next edge holds fetch and inserts an
+EX bubble. At 80 ns the dependent add receives 3 from MEM/WB while its
+latched operand is still 0.
+
+![Verilator waveform showing a taken branch redirecting fetch to 0x0c and flushing younger instructions](docs/images/taken-branch-flush.png)
+
+The backward branch at `0x20` is taken at 120 ns. At 130 ns fetch redirects
+to `0x0c` and discards the younger store at `0x24` and the instruction
+fetched at `0x28`.
+
+#### Inspect the load-use trace locally
 
 Open `build/array_sum_lockstep.vcd` in a VCD viewer. Count cycles from the
 first active rising edge after reset. Expand the pipeline stage records and
